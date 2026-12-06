@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OmniBoard Pro | تخته هوشمند جامع ریاضی، فیزیک، شیمی و هندسه</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Vazirmatn Font -->
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Fabric.js (Advanced Canvas Engine) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+
+    <!-- MathJax (LaTeX & mhchem for Chemistry) -->
+    <script>
+        window.MathJax = {
+            loader: {load: ['[tex]/mhchem', '[tex]/physics', '[tex]/color']},
+            tex: {packages: {'[+]': ['mhchem', 'physics', 'color']}},
+            svg: {fontCache: 'none'}
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+    <!-- GeoGebra API -->
+    <script src="https://www.geogebra.org/apps/deployggb.js"></script>
+
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+
+        /* Background Grids */
+        .bg-grid-none { background-image: none; }
+        .bg-grid-dots {
+            background-image: radial-gradient(#475569 1.5px, transparent 1.5px);
+            background-size: 25px 25px;
+        }
+        .bg-grid-lines {
+            background-size: 30px 30px;
+            background-image: 
+                linear-gradient(to right, rgba(71, 85, 105, 0.3) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(71, 85, 105, 0.3) 1px, transparent 1px);
+        }
+        .bg-grid-graph {
+            background-size: 100px 100px, 20px 20px;
+            background-image: 
+                linear-gradient(to right, rgba(56, 189, 248, 0.3) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(56, 189, 248, 0.3) 1px, transparent 1px),
+                linear-gradient(to right, rgba(71, 85, 105, 0.2) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(71, 85, 105, 0.2) 1px, transparent 1px);
+        }
+
+        /* Glassmorphism UI */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        .tool-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .tool-btn:hover {
+            transform: translateY(-2px);
+            background: rgba(56, 189, 248, 0.2);
+        }
+        .tool-btn.active {
+            background: #0284c7;
+            color: white;
+            box-shadow: 0 0 15px rgba(2, 132, 199, 0.6);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col">
+
+    <!-- ================= TOP NAVBAR ================= -->
+    <header class="h-14 glass-panel z-30 flex items-center justify-between px-4 border-b border-slate-700">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
+                <i class="fa-solid fa-atom text-white text-lg animate-spin-slow"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-sm tracking-wide bg-gradient-to-r from-cyan-400 to-indigo-400 bg-clip-text text-transparent">OmniBoard Pro</h1>
+                <p class="text-[10px] text-slate-400">تخته هوشمند جامع علمی و مهندسی</p>
+            </div>
+        </div>
+
+        <!-- Mode Switcher (Split Screen / Full Board / GeoGebra) -->
+        <div class="flex bg-slate-900/80 p-1 rounded-xl border border-slate-700/60">
+            <button onclick="setWorkspaceMode('board')" id="mode-board" class="px-4 py-1.5 rounded-lg text-xs font-medium bg-cyan-600 text-white transition flex items-center gap-2">
+                <i class="fa-solid fa-chalkboard"></i> تخته هوشمند
+            </button>
+            <button onclick="setWorkspaceMode('split')" id="mode-split" class="px-4 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition flex items-center gap-2">
+                <i class="fa-solid fa-table-columns"></i> حالت ترکیبی (تخته + جئوجبرا)
+            </button>
+            <button onclick="setWorkspaceMode('ggb')" id="mode-ggb" class="px-4 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition flex items-center gap-2">
+                <i class="fa-solid fa-compass-drafting"></i> لابراتوار جئوجبرا
+            </button>
+        </div>
+
+        <!-- Right Actions -->
+        <div class="flex items-center gap-2">
+            <!-- Background Selector -->
+            <select onchange="changeBackground(this.value)" class="bg-slate-800 border border-slate-600 text-xs rounded-lg px-2.5 py-1.5 text-slate-200 outline-none focus:border-cyan-500">
+                <option value="bg-grid-dots">پس‌زمینه نقطه‌ای</option>
+                <option value="bg-grid-graph">کاغذ میلی‌متری (ریاضی)</option>
+                <option value="bg-grid-lines">خط‌دار</option>
+                <option value="bg-grid-none">ساده (تاریک)</option>
+                <option value="light">ساده (روشن/سفید)</option>
+            </select>
+
+            <button onclick="toggleFormulaModal()" class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 shadow-lg shadow-purple-600/30 transition">
+                <i class="fa-solid fa-square-root-variable"></i> فرمول‌نویس (LaTeX)
+            </button>
+
+            <button onclick="exportBoard()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition" title="خروجی تصویر">
+                <i class="fa-solid fa-download"></i> ذخیره
+            </button>
+        </div>
+    </header>
+
+    <!-- ================= MAIN WORKSPACE ================= -->
+    <main class="flex-1 flex relative overflow-hidden">
+        
+        <!-- 1. SMARTBOARD CANVAS CONTAINER -->
+        <div id="board-wrapper" class="flex-1 h-full relative bg-grid-dots transition-all duration-300">
+            <canvas id="smartboard"></canvas>
+
+            <!-- Floating Left Properties Panel -->
+            <div class="absolute top-4 right-4 glass-panel p-3 rounded-2xl flex flex-col gap-3 z-20 w-48">
+                <div class="text-xs font-semibold text-slate-400 border-b border-slate-700 pb-1 flex justify-between">
+                    <span>تنظیمات قلم و شکل</span>
+                    <span id="size-label" class="text-cyan-400">4px</span>
+                </div>
+                
+                <!-- Color Palette -->
+                <div class="grid grid-cols-5 gap-1.5">
+                    <button onclick="setColor('#ffffff')" class="w-6 h-6 rounded-full bg-white border-2 border-slate-400 hover:scale-110 transition"></button>
+                    <button onclick="setColor('#38bdf8')" class="w-6 h-6 rounded-full bg-sky-400 hover:scale-110 transition"></button>
+                    <button onclick="setColor('#4ade80')" class="w-6 h-6 rounded-full bg-green-400 hover:scale-110 transition"></button>
+                    <button onclick="setColor('#facc15')" class="w-6 h-6 rounded-full bg-yellow-400 hover:scale-110 transition"></button>
+                    <button onclick="setColor('#f87171')" class="w-6 h-6 rounded-full bg-red-400 hover:scale-110 transition"></button>
+                    <button onclick="setColor('#c084fc')" class="w-6 h-6 rounded-full bg-purple-400 hover:scale-110 transition"></button>
+                    <button onclick="setColor('#fb923c')" class="w-6 h-6 rounded-full bg-orange-400 hover:scale-110 transition"></button>
+                    <button onclick="setColor('#f472b6')" class="w-6 h-6 rounded-full bg-pink-400 hover:scale-110 transition"></button>
+                    <button onclick="setColor('#000000')" class="w-6 h-6 rounded-full bg-black border border-slate-600 hover:scale-110 transition"></button>
+                    <input type="color" id="custom-color" onchange="setColor(this.value)" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0">
+                </div>
+
+                <!-- Brush Size -->
+                <input type="range" id="brush-size" min="1" max="40" value="4" oninput="setBrushSize(this.value)" class="w-full accent-cyan-500 cursor-pointer">
+
+                <!-- Quick Science Tools -->
+                <div class="text-xs font-semibold text-slate-400 border-b border-slate-700 pb-1 mt-1">ابزارهای مهندسی</div>
+                <div class="grid grid-cols-2 gap-1.5 text-xs">
+                    <button onclick="addCoordinateSystem()" class="bg-slate-800 hover:bg-slate-700 p-1.5 rounded text-slate-200 flex items-center justify-center gap-1 border border-slate-600">
+                        <i class="fa-solid fa-arrows-up-down-left-right text-cyan-400"></i> محور مختصات
+                    </button>
+                    <button onclick="addRuler()" class="bg-slate-800 hover:bg-slate-700 p-1.5 rounded text-slate-200 flex items-center justify-center gap-1 border border-slate-600">
+                        <i class="fa-solid fa-ruler-horizontal text-yellow-400"></i> خط‌کش
+                    </button>
+                    <button onclick="addProtractor()" class="bg-slate-800 hover:bg-slate-700 p-1.5 rounded text-slate-200 flex items-center justify-center gap-1 border border-slate-600">
+                        <i class="fa-solid fa-compass text-green-400"></i> نقاله
+                    </button>
+                    <button onclick="addBenzene()" class="bg-slate-800 hover:bg-slate-700 p-1.5 rounded text-slate-200 flex items-center justify-center gap-1 border border-slate-600">
+                        <i class="fa-solid fa-hexagon-nodes text-purple-400"></i> حلقه بنزن
+                    </button>
+                </div>
+            </div>
+
+            <!-- Zoom & History Controls (Top Left) -->
+            <div class="absolute top-4 left-4 glass-panel px-2 py-1.5 rounded-xl flex items-center gap-2 z-20">
+                <button onclick="undo()" class="p-1.5 hover:bg-slate-700 rounded text-slate-300" title="بازگشت (Undo)"><i class="fa-solid fa-rotate-right"></i></button>
+                <button onclick="redo()" class="p-1.5 hover:bg-slate-700 rounded text-slate-300" title="انجام مجدد (Redo)"><i class="fa-solid fa-rotate-left"></i></button>
+                <div class="h-4 w-[1px] bg-slate-600 mx-1"></div>
+                <button onclick="zoomBoard(0.8)" class="p-1.5 hover:bg-slate-700 rounded text-slate-300" title="کوچک‌نمایی"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+                <span id="zoom-level" class="text-xs text-slate-300 font-mono w-10 text-center">100%</span>
+                <button onclick="zoomBoard(1.2)" class="p-1.5 hover:bg-slate-700 rounded text-slate-300" title="بزرگ‌نمایی"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+                <button onclick="resetZoom()" class="text-xs bg-slate-800 px-2 py-1 rounded hover:bg-slate-700 text-cyan-400">ریست</button>
+            </div>
+        </div>
+
+        <!-- 2. GEOGEBRA CONTAINER (Hidden or Split) -->
+        <div id="ggb-wrapper" class="w-0 h-full bg-slate-900 border-r border-slate-700 relative transition-all duration-300 overflow-hidden flex flex-col">
+            <!-- GeoGebra Bridge Toolbar -->
+            <div class="bg-slate-800 p-2 flex items-center justify-between border-b border-slate-700">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-cyan-400 flex items-center gap-1">
+                        <i class="fa-solid fa-cube"></i> موتور جئوجبرا
+                    </span>
+                    <select onchange="switchGgbApp(this.value)" class="bg-slate-900 border border-slate-600 text-xs rounded px-2 py-1 text-white">
+                        <option value="classic">کلاسیک (کامل)</option>
+                        <option value="geometry">هندسه محض</option>
+                        <option value="graphing">رسم نمودار</option>
+                        <option value="3d">سه‌بعدی (3D)</option>
+                    </select>
+                </div>
+                
+                <!-- THE KILLER FEATURE: Send from GeoGebra to Smartboard -->
+                <button onclick="importGgbToBoard()" class="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 shadow-lg shadow-cyan-500/20 animate-pulse">
+                    <i class="fa-solid fa-file-import"></i> ارسال شکل به تخته هوشمند!
+                </button>
+            </div>
+            <!-- GeoGebra Applet Mount Point -->
+            <div id="ggb-element" class="flex-1 w-full h-full"></div>
+        </div>
+
+    </main>
+
+    <!-- ================= BOTTOM FLOATING DOCK (TOOLBAR) ================= -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 glass-panel px-4 py-2 rounded-2xl z-30 flex items-center gap-2 border border-slate-600/80">
+        
+        <button onclick="setTool('select')" id="tool-select" class="tool-btn p-2.5 rounded-xl text-slate-300" title="انتخاب و جابجایی (V)">
+            <i class="fa-solid fa-arrow-pointer"></i>
+        </button>
+        <button onclick="setTool('pan')" id="tool-pan" class="tool-btn p-2.5 rounded-xl text-slate-300" title="جابجایی صفحه (Pan)">
+            <i class="fa-solid fa-hand"></i>
+        </button>
+        
+        <div class="h-6 w-[1px] bg-slate-600 mx-1"></div>
+
+        <button onclick="setTool('pen')" id="tool-pen" class="tool-btn active p-2.5 rounded-xl text-slate-300" title="قلم نوری (P)">
+            <i class="fa-solid fa-pen"></i>
+        </button>
+        <button onclick="setTool('laser')" id="tool-laser" class="tool-btn p-2.5 rounded-xl text-red-400" title="لیزر پوینتر (خطوط موقت)">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+        </button>
+        <button onclick="setTool('highlighter')" id="tool-highlighter" class="tool-btn p-2.5 rounded-xl text-yellow-400" title="ماژیک هایلایت">
+            <i class="fa-solid fa-highlighter"></i>
+        </button>
+        <button onclick="setTool('eraser')" id="tool-eraser" class="tool-btn p-2.5 rounded-xl text-slate-300" title="پاک‌کن (آیتم انتخاب شده)">
+            <i class="fa-solid fa-eraser"></i>
+        </button>
+
+        <div class="h-6 w-[1px] bg-slate-600 mx-1"></div>
+
+        <!-- Shapes -->
+        <button onclick="addShape('line')" class="tool-btn p-2.5 rounded-xl text-slate-300" title="خط صاف / بردار">
+            <i class="fa-solid fa-slash"></i>
+        </button>
+        <button onclick="addShape('rect')" class="tool-btn p-2.5 rounded-xl text-slate-300" title="چهارضلعی">
+            <i class="fa-regular fa-square"></i>
+        </button>
+        <button onclick="addShape('circle')" class="tool-btn p-2.5 rounded-xl text-slate-300" title="دایره">
+            <i class="fa-regular fa-circle"></i>
+        </button>
+        <button onclick="addShape('triangle')" class="tool-btn p-2.5 rounded-xl text-slate-300" title="مثلث">
+            <i class="fa-solid fa-play -rotate-90"></i>
+        </button>
+
+        <div class="h-6 w-[1px] bg-slate-600 mx-1"></div>
+
+        <!-- Rich Content -->
+        <button onclick="addText()" class="tool-btn p-2.5 rounded-xl text-slate-300" title="افزودن متن">
+            <i class="fa-solid fa-font"></i>
+        </button>
+        <button onclick="addStickyNote()" class="tool-btn p-2.5 rounded-xl text-amber-300" title="برچسب یادداشت">
+            <i class="fa-solid fa-note-sticky"></i>
+        </button>
+        <button onclick="toggleFormulaModal()" class="tool-btn p-2.5 rounded-xl text-purple-400 font-bold" title="درج فرمول علمی">
+            $\sum$
+        </button>
+
+        <div class="h-6 w-[1px] bg-slate-600 mx-1"></div>
+
+        <button onclick="clearBoard()" class="tool-btn p-2.5 rounded-xl text-rose-500 hover:bg-rose-500/20" title="پاک کردن کل تخته">
+            <i class="fa-solid fa-trash-can"></i>
+        </button>
+    </div>
+
+    <!-- ================= FORMULA STUDIO MODAL (MATH / PHYS / CHEM) ================= -->
+    <div id="formula-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-4xl rounded-2xl border border-slate-600 overflow-hidden flex flex-col max-h-[90vh]">
+            
+            <!-- Modal Header -->
+            <div class="bg-slate-800/90 px-6 py-4 flex items-center justify-between border-b border-slate-700">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-square-root-variable text-purple-400 text-xl"></i>
+                    <h2 class="font-bold text-base text-white">استودیوی فرمول‌نویسی پیشرفته (ریاضی، فیزیک، شیمی)</h2>
+                </div>
+                <button onclick="toggleFormulaModal()" class="text-slate-400 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Subject Tabs -->
+            <div class="flex border-b border-slate-700 bg-slate-900/50 px-6 pt-2 gap-2">
+                <button onclick="switchFormulaTab('math')" id="tab-math" class="px-4 py-2 text-xs font-bold border-b-2 border-cyan-500 text-cyan-400 flex items-center gap-1.5">
+                    <i class="fa-solid fa-infinity"></i> ریاضیات و حسابان
+                </button>
+                <button onclick="switchFormulaTab('physics')" id="tab-physics" class="px-4 py-2 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white flex items-center gap-1.5">
+                    <i class="fa-solid fa-atom"></i> فیزیک و مکانیک
+                </button>
+                <button onclick="switchFormulaTab('chem')" id="tab-chem" class="px-4 py-2 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white flex items-center gap-1.5">
+                    <i class="fa-solid fa-flask"></i> شیمی و استوکیومتری
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 flex-1 overflow-y-auto flex flex-col gap-4">
+                
+                <!-- Preset Buttons Area (Populated by JS) -->
+                <div>
+                    <p class="text-xs text-slate-400 mb-2">فرمول‌ها و نمادهای آماده (برای درج کلیک کنید):</p>
+                    <div id="formula-presets" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-48 overflow-y-auto p-1">
+                        <!-- Dynamic Buttons Here -->
+                    </div>
+                </div>
+
+                <!-- LaTeX Input -->
+                <div class="flex flex-col gap-1">
+                    <div class="flex justify-between text-xs text-slate-400">
+                        <span>کد فرمول (LaTeX / mhchem):</span>
+                        <span class="text-cyan-400">پشتیبانی کامل از دستورات \ce برای شیمی</span>
+                    </div>
+                    <textarea id="latex-input" dir="ltr" rows="3" oninput="renderLatexPreview()" 
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-emerald-400 font-mono text-sm focus:border-cyan-500 outline-none"
+                        placeholder="Type LaTeX here... e.g., \int_{a}^{b} x^2 dx"></textarea>
+                </div>
+
+                <!-- Live Preview -->
+                <div class="flex-1 bg-slate-900/90 border border-slate-700/80 rounded-xl p-6 flex flex-col items-center justify-center min-h-[120px] relative">
+                    <span class="absolute top-2 right-3 text-[10px] text-slate-500">پیش‌نمایش زنده (وکتور)</span>
+                    <div id="latex-preview" class="text-2xl text-white overflow-x-auto max-w-full"></div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="bg-slate-800/90 px-6 py-3 flex items-center justify-between border-t border-slate-700">
+                <div class="flex items-center gap-2">
+                    <label class="text-xs text-slate-300">رنگ فرمول روی تخته:</label>
+                    <input type="color" id="formula-color" value="#ffffff" onchange="renderLatexPreview()" class="w-6 h-6 rounded cursor-pointer bg-transparent">
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="toggleFormulaModal()" class="px-4 py-2 rounded-lg text-xs bg-slate-700 hover:bg-slate-600 text-slate-200">انصراف</button>
+                    <button onclick="insertFormulaToBoard()" class="px-6 py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/30 flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> افزودن به تخته هوشمند
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= JAVASCRIPT ENGINE ================= -->
+    <script>
+        /* ---------------- 1. INITIALIZE FABRIC.JS SMARTBOARD ---------------- */
+        const wrapper = document.getElementById('board-wrapper');
+        const canvas = new fabric.Canvas('smartboard', {
+            isDrawingMode: true,
+            width: wrapper.clientWidth,
+            height: wrapper.clientHeight,
+            selection: true
+        });
+
+        let currentTool = 'pen';
+        let currentColor = '#ffffff';
+        let currentSize = 4;
+        let isPanning = false;
+        let lastPosX = 0, lastPosY = 0;
+
+        // Undo/Redo Stack
+        let history = [];
+        let historyRedone = [];
+        let isModifyingHistory = false;
+
+        function saveHistory() {
+            if (isModifyingHistory) return;
+            historyRedone = [];
+            history.push(JSON.stringify(canvas));
+            if (history.length > 30) history.shift();
+        }
+
+        canvas.on('object:added', saveHistory);
+        canvas.on('object:modified', saveHistory);
+
+        // Configure initial brush
+        canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
+        canvas.freeDrawingBrush.color = currentColor;
+        canvas.freeDrawingBrush.width = currentSize;
+
+        // Resize handler
+        window.addEventListener('resize', () => {
+            canvas.setWidth(wrapper.clientWidth);
+            canvas.setHeight(wrapper.clientHeight);
+        });
+
+        /* ---------------- 2. TOOLS & BRUSH LOGIC ---------------- */
+        function setTool(tool) {
+            currentTool = tool;
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+            const activeBtn = document.getElementById(`tool-${tool}`);
+            if (activeBtn) activeBtn.classList.add('active');
+
+            if (tool === 'select') {
+                canvas.isDrawingMode = false;
+                canvas.selection = true;
+                canvas.defaultCursor = 'default';
+            } else if (tool === 'pan') {
+                canvas.isDrawingMode = false;
+                canvas.selection = false;
+                canvas.defaultCursor = 'grab';
+            } else if (tool === 'eraser') {
+                // Delete selected objects or click to delete
+                const activeObjects = canvas.getActiveObjects();
+                if (activeObjects.length) {
+                    activeObjects.forEach(obj => canvas.remove(obj));
+                    canvas.discardActiveObject();
+                    saveHistory();
+                }
+                setTool('select');
+            } else {
+                canvas.isDrawingMode = true;
+                canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
+                
+                if (tool === 'pen') {
+                    canvas.freeDrawingBrush.color = currentColor;
+                    canvas.freeDrawingBrush.width = currentSize;
+                } else if (tool === 'highlighter') {
+                    // Add transparency to hex color
+                    canvas.freeDrawingBrush.color = currentColor + '55'; 
+                    canvas.freeDrawingBrush.width = 25;
+                } else if (tool === 'laser') {
+                    canvas.freeDrawingBrush.color = '#ff0055';
+                    canvas.freeDrawingBrush.width = 5;
+                    canvas.freeDrawingBrush.shadow = new fabric.Shadow({ blur: 15, color: '#ff0055' });
+                }
+            }
+        }
+
+        // Laser Pointer Auto-Fade Effect & Panning Logic
+        canvas.on('path:created', function(e) {
+            if (currentTool === 'laser') {
+                const path = e.path;
+                setTimeout(() => {
+                    path.animate('opacity', 0, {
+                        duration: 800,
+                        onChange: canvas.renderAll.bind(canvas),
+                        onComplete: () => {
+                            isModifyingHistory = true;
+                            canvas.remove(path);
+                            isModifyingHistory = false;
+                        }
+                    });
+                }, 1200);
+            }
+        });
+
+        // Infinite Canvas Panning & Zooming
+        canvas.on('mouse:down', function(opt) {
+            if (currentTool === 'pan' || opt.e.altKey) {
+                isPanning = true;
+                canvas.defaultCursor = 'grabbing';
+                lastPosX = opt.e.clientX;
+                lastPosY = opt.e.clientY;
+            }
+        });
+
+        canvas.on('mouse:move', function(opt) {
+            if (isPanning) {
+                const e = opt.e;
+                const vpt = this.viewportTransform;
+                vpt[4] += e.clientX - lastPosX;
+                vpt[5] += e.clientY - lastPosY;
+                this.requestRenderAll();
+                lastPosX = e.clientX;
+                lastPosY = e.clientY;
+            }
+        });
+
+        canvas.on('mouse:up', function() {
+            this.setViewportTransform(this.viewportTransform);
+            isPanning = false;
+            if (currentTool === 'pan') canvas.defaultCursor = 'grab';
+        });
+
+        canvas.on('mouse:wheel', function(opt) {
+            var delta = opt.e.deltaY;
+            var zoom = canvas.getZoom();
+            zoom *= 0.999 ** delta;
+            if (zoom > 10) zoom = 10;
+            if (zoom < 0.2) zoom = 0.2;
+            canvas.zoomToPoint({ x: opt.e.offsetX, y: opt.e.offsetY }, zoom);
+            document.getElementById('zoom-level').innerText = Math.round(zoom * 100) + '%';
+            opt.e.preventDefault();
+            opt.e.stopPropagation();
+        });
+
+        function zoomBoard(factor) {
+            let zoom = canvas.getZoom() * factor;
+            if (zoom > 10) zoom = 10;
+            if (zoom < 0.2) zoom = 0.2;
+            canvas.setZoom(zoom);
+            document.getElementById('zoom-level').innerText = Math.round(zoom * 100) + '%';
+        }
+
+        function resetZoom() {
+            canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
+            document.getElementById('zoom-level').innerText = '100%';
+        }
+
+        function setColor(color) {
+            currentColor = color;
+            if (currentTool === 'pen') canvas.freeDrawingBrush.color = color;
+            if (currentTool === 'highlighter') canvas.freeDrawingBrush.color = color + '55';
+            
+            const activeObj = canvas.getActiveObject();
+            if (activeObj) {
+                if (activeObj.type === 'i-text' || activeObj.type === 'path') {
+                    activeObj.set({ fill: color, stroke: color });
+                } else {
+                    activeObj.set({ stroke: color });
+                }
+                canvas.renderAll();
+            }
+        }
+
+        function setBrushSize(size) {
+            currentSize = parseInt(size, 10);
+            document.getElementById('size-label').innerText = size + 'px';
+            if (canvas.freeDrawingBrush && currentTool === 'pen') {
+                canvas.freeDrawingBrush.width = currentSize;
+            }
+        }
+
+        /* ---------------- 3. SHAPES, TEXT & SCIENTIFIC OBJECTS ---------------- */
+        function addShape(type) {
+            setTool('select');
+            const center = canvas.getCenter();
+            let shape;
+            const opts = {
+                left: center.left, top: center.top,
+                fill: 'transparent', stroke: currentColor,
+                strokeWidth: currentSize, originX: 'center', originY: 'center'
+            };
+
+            if (type === 'rect') shape = new fabric.Rect({ ...opts, width: 120, height: 80 });
+            if (type === 'circle') shape = new fabric.Circle({ ...opts, radius: 50 });
+            if (type === 'triangle') shape = new fabric.Triangle({ ...opts, width: 100, height: 100 });
+            if (type === 'line') shape = new fabric.Line([center.left - 70, center.top, center.left + 70, center.top], opts);
+
+            canvas.add(shape);
+            canvas.setActiveObject(shape);
+        }
+
+        function addText() {
+            setTool('select');
+            const center = canvas.getCenter();
+            const text = new fabric.IText('متن خود را بنویسید...', {
+                left: center.left, top: center.top,
+                fontFamily: 'Vazirmatn', fill: currentColor,
+                fontSize: 28, originX: 'center', originY: 'center'
+            });
+            canvas.add(text);
+            canvas.setActiveObject(text);
+        }
+
+        function addStickyNote() {
+            setTool('select');
+            const center = canvas.getCenter();
+            const rect = new fabric.Rect({
+                width: 180, height: 180, fill: '#fef08a',
+                rx: 10, ry: 10, shadow: 'rgba(0,0,0,0.4) 5px 5px 15px'
+            });
+            const text = new fabric.IText('نکته مهم:\n...', {
+                fontFamily: 'Vazirmatn', fontSize: 18, fill: '#1e293b',
+                top: 20, left: 20, width: 140
+            });
+            const group = new fabric.Group([rect, text], { left: center.left - 90, top: center.top - 90 });
+            canvas.add(group);
+            canvas.setActiveObject(group);
+        }
+
+        // Scientific Widgets (Coordinate System, Ruler, Protractor, Benzene)
+        function addCoordinateSystem() {
+            setTool('select');
+            const c = canvas.getCenter();
+            const xAxis = new fabric.Line([-150, 0, 150, 0], { stroke: '#38bdf8', strokeWidth: 3 });
+            const yAxis = new fabric.Line([0, -150, 0, 150], { stroke: '#38bdf8', strokeWidth: 3 });
+            const labelX = new fabric.Text('x', { left: 155, top: -10, fill: '#38bdf8', fontSize: 18 });
+            const labelY = new fabric.Text('y', { left: 8, top: -165, fill: '#38bdf8', fontSize: 18 });
+            const group = new fabric.Group([xAxis, yAxis, labelX, labelY], { left: c.left - 150, top: c.top - 150 });
+            canvas.add(group);
+        }
+
+        function addRuler() {
+            setTool('select');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="60" viewBox="0 0 400 60">
+                <rect width="400" height="60" rx="5" fill="rgba(250, 204, 21, 0.85)" stroke="#ca8a04" stroke-width="2"/>
+                ${Array.from({length: 41}, (_, i) => `<line x1="${i*10}" y1="0" x2="${i*10}" y2="${i%5===0 ? 25 : 12}" stroke="#1e293b" stroke-width="${i%5===0?2:1}"/>
+                ${i%5===0 && i>0 && i<40 ? `<text x="${i*10 - 6}" y="42" font-family="sans-serif" font-size="11" fill="#1e293b" font-weight="bold">${i/5}</text>` : ''}`).join('')}
+            </svg>`;
+            fabric.loadSVGFromString(svg, (objects, options) => {
+                const obj = fabric.util.groupSVGElements(objects, options);
+                obj.set({ left: 200, top: 200 });
+                canvas.add(obj).setActiveObject(obj);
+            });
+        }
+
+        function addProtractor() {
+            setTool('select');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="160" viewBox="0 0 300 160">
+                <path d="M 10 150 A 140 140 0 0 1 290 150 Z" fill="rgba(56, 189, 248, 0.25)" stroke="#38bdf8" stroke-width="3"/>
+                <line x1="150" y1="150" x2="150" y2="10" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4"/>
+                <circle cx="150" cy="150" r="4" fill="#f87171"/>
+                <text x="140" y="30" fill="#fff" font-size="12">90°</text>
+                <text x="20" y="145" fill="#fff" font-size="12">180°</text>
+                <text x="265" y="145" fill="#fff" font-size="12">0°</text>
+            </svg>`;
+            fabric.loadSVGFromString(svg, (objects, options) => {
+                const obj = fabric.util.groupSVGElements(objects, options);
+                obj.set({ left: 250, top: 200 });
+                canvas.add(obj).setActiveObject(obj);
+            });
+        }
+
+        function addBenzene() {
+            setTool('select');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 100 100">
+                <polygon points="50,5 90,27 90,72 50,95 10,72 10,27" fill="none" stroke="${currentColor}" stroke-width="4"/>
+                <circle cx="50" cy="50" r="26" fill="none" stroke="${currentColor}" stroke-width="3" stroke-dasharray="6,4"/>
+            </svg>`;
+            fabric.loadSVGFromString(svg, (objects, options) => {
+                const obj = fabric.util.groupSVGElements(objects, options);
+                obj.set({ left: canvas.getCenter().left, top: canvas.getCenter().top });
+                canvas.add(obj).setActiveObject(obj);
+            });
+        }
+
+        /* ---------------- 4. FORMULA STUDIO (MATH / PHYS / CHEM) ---------------- */
+        const formulaDatabase = {
+            math: [
+                { label: 'فرمول درجه دو', latex: 'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}' },
+                { label: 'انتگرال معین', latex: '\\int_{a}^{b} f(x) \\,dx = F(b) - F(a)' },
+                { label: 'حد و پیوستگی', latex: '\\lim_{x \\to \\infty} \\left(1 + \\frac{1}{x}\\right)^x = e' },
+                { label: 'بسط تیلور', latex: 'f(x) = \\sum_{n=0}^{\\infty} \\frac{f^{(n)}(a)}{n!}(x-a)^n' },
+                { label: 'ماتریس ۲×۲', latex: '\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} \\begin{pmatrix} x \\\\ y \\end{pmatrix}' },
+                { label: 'مشتق جزئی', latex: '\\frac{\\partial^2 u}{\\partial t^2} = c^2 \\nabla^2 u' },
+                { label: 'اتحاد اویلر', latex: 'e^{i\\pi} + 1 = 0' },
+                { label: 'قضیه فیثاغورس', latex: 'a^2 + b^2 = c^2' },
+                { label: 'توابع مثلثاتی', latex: '\\sin^2(\\theta) + \\cos^2(\\theta) = 1' },
+                { label: 'تبدیل فوریه', latex: '\\hat{f}(\\xi) = \\int_{-\\infty}^{\\infty} f(x)\\ e^{-2\\pi i x \\xi}\\,dx' }
+            ],
+            physics: [
+                { label: 'قانون دوم نیوتن', latex: '\\vec{F}_{net} = m\\vec{a} = \\frac{d\\vec{p}}{dt}' },
+                { label: 'هم‌ارزی جرم و انرژی', latex: 'E = \\sqrt{(mc^2)^2 + (pc)^2}' },
+                { label: 'معادله شرودینگر', latex: 'i\\hbar\\frac{\\partial}{\\partial t} \\Psi(\\mathbf{r},t) = \\hat{H}\\Psi(\\mathbf{r},t)' },
+                { label: 'قانون کولن', latex: 'F = k_e \\frac{|q_1 q_2|}{r^2} \\hat{r}' },
+                { label: 'معادلات ماکسول', latex: '\\nabla \\times \\mathbf{B} = \\mu_0\\mathbf{J} + \\mu_0\\varepsilon_0\\frac{\\partial \\mathbf{E}}{\\partial t}' },
+                { label: 'گرانش نیوتن', latex: 'F_g = G \\frac{m_1 m_2}{r^2}' },
+                { label: 'قانون گاز کامل', latex: 'PV = nRT = Nk_BT' },
+                { label: 'عدسی‌ها (فیزیک نور)', latex: '\\frac{1}{f} = \\frac{1}{p} + \\frac{1}{q}' },
+                { label: 'انرژی جنبشی نسبیتی', latex: 'K = (\\gamma - 1)mc^2' },
+                { label: 'عدم قطعیت هایزنبرگ', latex: '\\Delta x \\Delta p_x \\ge \\frac{\\hbar}{2}' }
+            ],
+            chem: [
+                { label: 'فتوسنتز (واکنش)', latex: '\\ce{6CO2 + 6H2O ->[h\\nu] C6H12O6 + 6O2 ^}' },
+                { label: 'تعادل هابر (آمونیاک)', latex: '\\ce{N2(g) + 3H2(g) <=> 2NH3(g) \\quad \\Delta H < 0}' },
+                { label: 'یونش اسید و باز', latex: '\\ce{CH3COOH + H2O <=> CH3COO^- + H3O^+}' },
+                { label: 'ثابت تعادل (K)', latex: 'K_c = \\frac{[\\ce{C}]^c [\\ce{D}]^d}{[\\ce{A}]^a [\\ce{B}]^b}' },
+                { label: 'معادله نرنست (الکتروشیمی)', latex: 'E = E^\\circ - \\frac{RT}{nF} \\ln Q' },
+                { label: 'نماد ایزوتوپ (اورانیوم)', latex: '\\ce{^{235}_{92}U + ^1_0n -> ^{141}_{56}Ba + ^{92}_{36}Kr + 3 ^1_0n}' },
+                { label: 'فرمول pH', latex: '\\text{pH} = -\\log_{10}[\\ce{H3O^+}]' },
+                { label: 'سینتیک شیمیایی (آرنیوس)', latex: 'k = A e^{-\\frac{E_a}{RT}}' },
+                { label: 'انرژی آزاد گیبس', latex: '\\Delta G = \\Delta H - T\\Delta S' },
+                { label: 'یون سولفات و کرومات', latex: '\\ce{SO4^{2-} \\quad , \\quad Cr2O7^{2-}}' }
+            ]
+        };
+
+        function toggleFormulaModal() {
+            const modal = document.getElementById('formula-modal');
+            modal.classList.toggle('hidden');
+            if (!modal.classList.contains('hidden')) {
+                switchFormulaTab('math');
+                if (!document.getElementById('latex-input').value) {
+                    document.getElementById('latex-input').value = formulaDatabase.math[0].latex;
+                }
+                renderLatexPreview();
+            }
+        }
+
+        function switchFormulaTab(subject) {
+            ['math', 'physics', 'chem'].forEach(tab => {
+                const el = document.getElementById(`tab-${tab}`);
+                if (tab === subject) {
+                    el.className = "px-4 py-2 text-xs font-bold border-b-2 border-cyan-500 text-cyan-400 flex items-center gap-1.5";
+                } else {
+                    el.className = "px-4 py-2 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white flex items-center gap-1.5";
+                }
+            });
+
+            const container = document.getElementById('formula-presets');
+            container.innerHTML = '';
+            formulaDatabase[subject].forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = "bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg p-2 text-xs text-slate-200 text-right transition flex flex-col justify-between hover:border-cyan-500";
+                btn.innerHTML = `<span class="font-medium text-cyan-300 mb-1">${item.label}</span><code class="text-[10px] text-slate-400 truncate w-full" dir="ltr">${item.latex}</code>`;
+                btn.onclick = () => {
+                    document.getElementById('latex-input').value = item.latex;
+                    renderLatexPreview();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function renderLatexPreview() {
+            const input = document.getElementById('latex-input').value;
+            const color = document.getElementById('formula-color').value;
+            const preview = document.getElementById('latex-preview');
+            
+            if (!window.MathJax || !window.MathJax.tex2svg) return;
+
+            preview.innerHTML = '';
+            try {
+                const node = MathJax.tex2svg(input, { display: true });
+                const svg = node.querySelector('svg');
+                svg.style.color = color;
+                preview.appendChild(svg);
+            } catch (e) {
+                preview.innerHTML = '<span class="text-xs text-red-400">خطا در سینتکس فرمول</span>';
+            }
+        }
+
+        // Convert MathJax SVG to Fabric Object on Board
+        function insertFormulaToBoard() {
+            const preview = document.getElementById('latex-preview');
+            const svgEl = preview.querySelector('svg');
+            if (!svgEl) return;
+
+            const color = document.getElementById('formula-color').value;
+            
+            // Clone and prepare SVG for standalone rendering
+            const clone = svgEl.cloneNode(true);
+            clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+            
+            // Convert 'ex' dimensions to pixels so Fabric renders it crisply
+            const widthEx = parseFloat(clone.getAttribute('width')) || 10;
+            const heightEx = parseFloat(clone.getAttribute('height')) || 5;
+            clone.setAttribute('width', (widthEx * 18) + 'px');
+            clone.setAttribute('height', (heightEx * 18) + 'px');
+            
+            // Apply color to all strokes/fills that use currentColor
+            clone.style.color = color;
+            clone.querySelectorAll('[fill="currentColor"]').forEach(el => el.setAttribute('fill', color));
+            clone.querySelectorAll('[stroke="currentColor"]').forEach(el => el.setAttribute('stroke', color));
+
+            const svgString = new XMLSerializer().serializeToString(clone);
+            const base64 = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgString)));
+
+            fabric.Image.fromURL(base64, function(img) {
+                const center = canvas.getCenter();
+                img.set({
+                    left: center.left,
+                    top: center.top,
+                    originX: 'center',
+                    originY: 'center',
+                    scaleX: 1.5,
+                    scaleY: 1.5
+                });
+                canvas.add(img);
+                canvas.setActiveObject(img);
+                setTool('select');
+                toggleFormulaModal();
+            });
+        }
+
+        /* ---------------- 5. GEOGEBRA INTEGRATION & LIVE BRIDGE ---------------- */
+        let ggbInitialized = false;
+
+        function initGeoGebra(appName = 'classic') {
+            const ggbContainer = document.getElementById('ggb-element');
+            const params = {
+                "appName": appName,
+                "width": ggbContainer.clientWidth || 600,
+                "height": ggbContainer.clientHeight || 600,
+                "showToolBar": true,
+                "showAlgebraInput": true,
+                "showMenuBar": false,
+                "enableRightClick": true,
+                "language": "fa",
+                "id": "ggbApplet"
+            };
+            const applet = new GGBApplet(params, true);
+            applet.inject('ggb-element');
+            ggbInitialized = true;
+        }
+
+        function switchGgbApp(appName) {
+            initGeoGebra(appName);
+        }
+
+        function setWorkspaceMode(mode) {
+            const boardWrap = document.getElementById('board-wrapper');
+            const ggbWrap = document.getElementById('ggb-wrapper');
+            
+            ['board', 'split', 'ggb'].forEach(m => {
+                const btn = document.getElementById(`mode-${m}`);
+                btn.className = (m === mode) 
+                    ? "px-4 py-1.5 rounded-lg text-xs font-medium bg-cyan-600 text-white transition flex items-center gap-2"
+                    : "px-4 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition flex items-center gap-2";
+            });
+
+            if (mode === 'board') {
+                boardWrap.className = "flex-1 h-full relative bg-grid-dots";
+                ggbWrap.style.width = "0px";
+            } else if (mode === 'split') {
+                boardWrap.className = "w-1/2 h-full relative bg-grid-dots";
+                ggbWrap.style.width = "50%";
+                if (!ggbInitialized) setTimeout(() => initGeoGebra('classic'), 300);
+            } else if (mode === 'ggb') {
+                boardWrap.className = "w-0 h-full relative overflow-hidden";
+                ggbWrap.style.width = "100%";
+                if (!ggbInitialized) setTimeout(() => initGeoGebra('classic'), 300);
+            }
+
+            setTimeout(() => {
+                canvas.setWidth(boardWrap.clientWidth);
+                canvas.setHeight(boardWrap.clientHeight);
+                if (window.ggbApplet && ggbWrap.clientWidth > 0) {
+                    window.ggbApplet.setSize(ggbWrap.clientWidth, document.getElementById('ggb-element').clientHeight);
+                }
+            }, 350);
+        }
+
+        // KILLER FEATURE: Import Live Graph from GeoGebra onto the Smartboard
+        function importGgbToBoard() {
+            if (!window.ggbApplet) {
+                alert('ابتدا محیط جئوجبرا را بارگذاری کنید.');
+                return;
+            }
+            
+            // Get PNG Base64 from GeoGebra API
+            const base64 = window.ggbApplet.getPNGBase64(1, true, 300);
+            if (base64) {
+                const dataUrl = 'data:image/png;base64,' + base64;
+                fabric.Image.fromURL(dataUrl, function(img) {
+                    img.scaleToWidth(350);
+                    img.set({
+                        left: canvas.getWidth() / 2 - 175,
+                        top: canvas.getHeight() / 2 - 150,
+                        stroke: '#38bdf8',
+                        strokeWidth: 2,
+                        cornerColor: '#38bdf8'
+                    });
+                    canvas.add(img);
+                    canvas.setActiveObject(img);
+                    setTool('select');
+                    
+                    // If in full GGB mode, switch to split mode to show the result
+                    if (document.getElementById('board-wrapper').clientWidth === 0) {
+                        setWorkspaceMode('split');
+                    }
+                });
+            }
+        }
+
+        /* ---------------- 6. GLOBAL ACTIONS (UNDO, CLEAR, EXPORT, BG) ---------------- */
+        function undo() {
+            if (history.length > 0) {
+                isModifyingHistory = true;
+                historyRedone.push(history.pop());
+                const prev = history[history.length - 1];
+                if (prev) {
+                    canvas.loadFromJSON(prev, () => {
+                        canvas.renderAll();
+                        isModifyingHistory = false;
+                    });
+                } else {
+                    canvas.clear();
+                    isModifyingHistory = false;
+                }
+            }
+        }
+
+        function redo() {
+            if (historyRedone.length > 0) {
+                isModifyingHistory = true;
+                const next = historyRedone.pop();
+                history.push(next);
+                canvas.loadFromJSON(next, () => {
+                    canvas.renderAll();
+                    isModifyingHistory = false;
+                });
+            }
+        }
+
+        function clearBoard() {
+            if (confirm('آیا مطمئن هستید که می‌خواهید کل تخته را پاک کنید؟')) {
+                canvas.clear();
+                saveHistory();
+            }
+        }
+
+        function changeBackground(bgClass) {
+            const wrap = document.getElementById('board-wrapper');
+            wrap.classList.remove('bg-grid-none', 'bg-grid-dots', 'bg-grid-lines', 'bg-grid-graph', 'bg-white');
+            if (bgClass === 'light') {
+                wrap.classList.add('bg-white');
+                setColor('#000000');
+            } else {
+                wrap.classList.add(bgClass);
+            }
+        }
+
+        function exportBoard() {
+            // Add dark background temporarily for export
+            canvas.setBackgroundColor('#0f172a', canvas.renderAll.bind(canvas));
+            const dataURL = canvas.toDataURL({ format: 'png', quality: 1, multiplier: 2 });
+            canvas.setBackgroundColor(null, canvas.renderAll.bind(canvas));
+
+            const link = document.createElement('a');
+            link.download = `OmniBoard-${new Date().toISOString().slice(0,10)}.png`;
+            link.href = dataURL;
+            link.click();
+        }
+
+        // Keyboard Shortcuts
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+            if (e.key === 'Delete' || e.key === 'Backspace') {
+                const active = canvas.getActiveObject();
+                if (active && !active.isEditing) {
+                    setTool('eraser');
+                }
+            }
+            if (e.ctrlKey && e.key === 'z') { e.preventDefault(); undo(); }
+            if (e.ctrlKey && e.key === 'y') { e.preventDefault(); redo(); }
+        });
+    </script>
+</body>
+</html>
